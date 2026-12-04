@@ -158,3 +158,71 @@ data class ReducidosData(
     val historialDias: List<ReducidoDiaHistorial> = emptyList()
 )
 
+data class ModeloAlternativaOption(
+    val id: Int,
+    val perfil: String
+)
+
+data class ModeloOption(
+    val id: String,
+    val label: String,
+    val alternativas: List<ModeloAlternativaOption>
+)
+
+data class ModeloCabezaDia(
+    val turno: String,
+    val cabeza: String
+)
+
+data class ModeloNumeroPred(
+    val num: String,
+    val cifras: Int
+)
+
+data class ModeloTurnoPronostico(
+    val turno: String,
+    val numeros: List<ModeloNumeroPred>
+)
+
+data class ModeloCruceAcierto(
+    val num: String,
+    val cifras: Int,
+    val origen: String,
+    val mismoTurno: Boolean
+)
+
+data class ModeloCruceSorteado(
+    val turno: String,
+    val cabeza: String,
+    val aciertos: List<ModeloCruceAcierto>
+)
+
+data class ModeloBloque(
+    val modelo: String,
+    val modeloLabel: String,
+    val alternativa: Int,
+    val perfil: String,
+    val fechaBase: String,
+    val totalPronosticos: Int,
+    val cabezasAcertadas: Int,
+    val totalSorteados: Int,
+    val coincidencias2c: Int,
+    val coincidencias3c: Int,
+    val coincidencias4c: Int,
+    val turnosPronostico: List<ModeloTurnoPronostico>,
+    val cruceSorteados: List<ModeloCruceSorteado>
+)
+
+data class ModelosVigentesResponse(
+    val ok: Boolean,
+    val error: String? = null,
+    val ciudad: String = "Jujuy",
+    val fechaObjetivo: String = "",
+    val modeloSeleccionado: String = "",
+    val alternativaSeleccionada: String = "todas",
+    val fechasDisponibles: List<String> = emptyList(),
+    val modelosDisponibles: List<ModeloOption> = emptyList(),
+    val cabezasDia: List<ModeloCabezaDia> = emptyList(),
+    val bloques: List<ModeloBloque> = emptyList()
+)
+

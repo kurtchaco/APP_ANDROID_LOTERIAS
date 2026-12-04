@@ -60,6 +60,20 @@
                 android:textColor="@color/text_muted" />
         </LinearLayout>
 
+        <!-- Modelos Vigentes (Cruce 35) Button -->
+        <TextView
+            android:id="@+id/btnModelos"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginEnd="6dp"
+            android:gravity="center"
+            android:paddingHorizontal="10dp"
+            android:background="@drawable/bg_pill_selected"
+            android:text="Modelos"
+            android:textColor="@color/white"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
         <!-- Info / Legales Button -->
         <ImageButton
             android:id="@+id/btnInfo"

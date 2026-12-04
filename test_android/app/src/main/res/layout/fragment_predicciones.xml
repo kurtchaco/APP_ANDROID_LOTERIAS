@@ -86,6 +86,21 @@
             android:textStyle="bold" />
     </LinearLayout>
 
+    <!-- Acceso rápido a Vista Multi-Modelo (Cruce 35 vs Sorteados) -->
+    <TextView
+        android:id="@+id/btnAbrirModelosVigentes"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/bg_spinner_dark"
+        android:gravity="center"
+        android:paddingVertical="8dp"
+        android:text="🔮 Ver resultados de cada modelo (Cruce 35 vs Sorteados) →"
+        android:textColor="@color/accent_cyan"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"

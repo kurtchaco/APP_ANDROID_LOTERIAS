@@ -507,5 +507,194 @@ object LoteriasRepository {
             aciertosCentena3 = 0
         )
     }
+
+    fun fetchModelosVigentes(
+        ciudad: String,
+        modelo: String? = null,
+        alternativa: String? = null,
+        fecha: String? = null
+    ): ModelosVigentesResponse {
+        val sb = StringBuilder("$BASE_URL/api/modelos-vigentes/?ciudad=")
+        sb.append(java.net.URLEncoder.encode(ciudad, "UTF-8"))
+        if (!modelo.isNullOrBlank()) {
+            sb.append("&modelo=").append(java.net.URLEncoder.encode(modelo, "UTF-8"))
+        }
+        if (!alternativa.isNullOrBlank()) {
+            sb.append("&alternativa=").append(java.net.URLEncoder.encode(alternativa, "UTF-8"))
+        }
+        if (!fecha.isNullOrBlank()) {
+            sb.append("&fecha=").append(java.net.URLEncoder.encode(fecha, "UTF-8"))
+        }
+
+        val response = Jsoup.connect(sb.toString())
+            .userAgent(USER_AGENT)
+            .ignoreContentType(true)
+            .ignoreHttpErrors(true)
+            .timeout(20000)
+            .execute()
+
+        val body = response.body()
+        if (!body.trimStart().startsWith("{")) {
+            return ModelosVigentesResponse(
+                ok = false,
+                error = "Respuesta no JSON del servidor (HTTP ${response.statusCode()})"
+            )
+        }
+
+        val root = org.json.JSONObject(body)
+        val ok = root.optBoolean("ok", false)
+        if (!ok) {
+            return ModelosVigentesResponse(
+                ok = false,
+                error = root.optString("error", "Error desconocido en API de modelos")
+            )
+        }
+
+        val fechasDisp = mutableListOf<String>()
+        val fArr = root.optJSONArray("fechas_disponibles")
+        if (fArr != null) {
+            for (i in 0 until fArr.length()) {
+                val f = fArr.optString(i)
+                if (f.isNotEmpty()) fechasDisp.add(f)
+            }
+        }
+
+        val modelosDisp = mutableListOf<ModeloOption>()
+        val mArr = root.optJSONArray("modelos_disponibles")
+        if (mArr != null) {
+            for (i in 0 until mArr.length()) {
+                val mObj = mArr.getJSONObject(i)
+                val alts = mutableListOf<ModeloAlternativaOption>()
+                val aArr = mObj.optJSONArray("alternativas")
+                if (aArr != null) {
+                    for (j in 0 until aArr.length()) {
+                        val aObj = aArr.getJSONObject(j)
+                        alts.add(
+                            ModeloAlternativaOption(
+                                id = aObj.optInt("id", 0),
+                                perfil = aObj.optString("perfil", "")
+                            )
+                        )
+                    }
+                }
+                modelosDisp.add(
+                    ModeloOption(
+                        id = mObj.optString("id", ""),
+                        label = mObj.optString("label", ""),
+                        alternativas = alts
+                    )
+                )
+            }
+        }
+
+        val cabezasDia = mutableListOf<ModeloCabezaDia>()
+        val cArr = root.optJSONArray("cabezas_dia")
+        if (cArr != null) {
+            for (i in 0 until cArr.length()) {
+                val cObj = cArr.getJSONObject(i)
+                cabezasDia.add(
+                    ModeloCabezaDia(
+                        turno = cObj.optString("turno", ""),
+                        cabeza = cObj.optString("cabeza", "")
+                    )
+                )
+            }
+        }
+
+        val bloques = mutableListOf<ModeloBloque>()
+        val bArr = root.optJSONArray("bloques")
+        if (bArr != null) {
+            for (i in 0 until bArr.length()) {
+                val bObj = bArr.getJSONObject(i)
+
+                val turnosPron = mutableListOf<ModeloTurnoPronostico>()
+                val tpArr = bObj.optJSONArray("turnos_pronostico")
+                if (tpArr != null) {
+                    for (j in 0 until tpArr.length()) {
+                        val tpObj = tpArr.getJSONObject(j)
+                        val nums = mutableListOf<ModeloNumeroPred>()
+                        val nArr = tpObj.optJSONArray("numeros")
+                        if (nArr != null) {
+                            for (k in 0 until nArr.length()) {
+                                val nObj = nArr.getJSONObject(k)
+                                nums.add(
+                                    ModeloNumeroPred(
+                                        num = nObj.optString("num", "0000"),
+                                        cifras = nObj.optInt("cifras", 0)
+                                    )
+                                )
+                            }
+                        }
+                        turnosPron.add(
+                            ModeloTurnoPronostico(
+                                turno = tpObj.optString("turno", ""),
+                                numeros = nums
+                            )
+                        )
+                    }
+                }
+
+                val cruceList = mutableListOf<ModeloCruceSorteado>()
+                val csArr = bObj.optJSONArray("cruce_sorteados")
+                if (csArr != null) {
+                    for (j in 0 until csArr.length()) {
+                        val csObj = csArr.getJSONObject(j)
+                        val hits = mutableListOf<ModeloCruceAcierto>()
+                        val hArr = csObj.optJSONArray("aciertos")
+                        if (hArr != null) {
+                            for (k in 0 until hArr.length()) {
+                                val hObj = hArr.getJSONObject(k)
+                                hits.add(
+                                    ModeloCruceAcierto(
+                                        num = hObj.optString("num", "0000"),
+                                        cifras = hObj.optInt("cifras", 0),
+                                        origen = hObj.optString("origen", ""),
+                                        mismoTurno = hObj.optBoolean("mismo_turno", false)
+                                    )
+                                )
+                            }
+                        }
+                        cruceList.add(
+                            ModeloCruceSorteado(
+                                turno = csObj.optString("turno", ""),
+                                cabeza = csObj.optString("cabeza", ""),
+                                aciertos = hits
+                            )
+                        )
+                    }
+                }
+
+                bloques.add(
+                    ModeloBloque(
+                        modelo = bObj.optString("modelo", ""),
+                        modeloLabel = bObj.optString("modelo_label", ""),
+                        alternativa = bObj.optInt("alternativa", 0),
+                        perfil = bObj.optString("perfil", ""),
+                        fechaBase = bObj.optString("fecha_base", ""),
+                        totalPronosticos = bObj.optInt("total_pronosticos", 0),
+                        cabezasAcertadas = bObj.optInt("cabezas_acertadas", 0),
+                        totalSorteados = bObj.optInt("total_sorteados", 0),
+                        coincidencias2c = bObj.optInt("coincidencias_2c", 0),
+                        coincidencias3c = bObj.optInt("coincidencias_3c", 0),
+                        coincidencias4c = bObj.optInt("coincidencias_4c", 0),
+                        turnosPronostico = turnosPron,
+                        cruceSorteados = cruceList
+                    )
+                )
+            }
+        }
+
+        return ModelosVigentesResponse(
+            ok = true,
+            ciudad = root.optString("ciudad", ciudad),
+            fechaObjetivo = root.optString("fecha_objetivo", ""),
+            modeloSeleccionado = root.optString("modelo_seleccionado", ""),
+            alternativaSeleccionada = root.optString("alternativa_seleccionada", "todas"),
+            fechasDisponibles = fechasDisp,
+            modelosDisponibles = modelosDisp,
+            cabezasDia = cabezasDia,
+            bloques = bloques
+        )
+    }
 }
 

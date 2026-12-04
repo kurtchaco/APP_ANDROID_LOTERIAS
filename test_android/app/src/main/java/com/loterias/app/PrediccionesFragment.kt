@@ -55,6 +55,10 @@ class PrediccionesFragment : Fragment() {
         btnPredLoteriaCiudad.setOnClickListener { switchLoteria("Ciudad") }
         btnPredLoteriaProvincia.setOnClickListener { switchLoteria("Buenos Aires") }
 
+        view.findViewById<TextView>(R.id.btnAbrirModelosVigentes)?.setOnClickListener {
+            (activity as? MainActivity)?.openModelosView()
+        }
+
         swipeRefresh.setColorSchemeResources(R.color.primary_blue, R.color.accent_gold)
         swipeRefresh.setOnRefreshListener {
             loadPredicciones(showLoading = false)

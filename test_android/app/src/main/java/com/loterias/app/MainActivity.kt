@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.animation.Animation
 import android.view.animation.RotateAnimation
 import android.widget.ImageButton
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -16,6 +17,7 @@ class MainActivity : AppCompatActivity() {
     private val aciertosFragment = AciertosFragment()
     private val efectividadFragment = EfectividadFragment()
     private val legalesFragment = LegalesFragment()
+    private val modelosFragment = ModelosFragment()
 
     private var activeFragment: Fragment = reducidosFragment
 
@@ -26,9 +28,11 @@ class MainActivity : AppCompatActivity() {
         val bottomNav = findViewById<BottomNavigationView>(R.id.bottomNavigation)
         val btnRefresh = findViewById<ImageButton>(R.id.btnRefresh)
         val btnInfo = findViewById<ImageButton>(R.id.btnInfo)
+        val btnModelos = findViewById<TextView>(R.id.btnModelos)
 
         // Initialize fragments (Reducidos starts visible)
         supportFragmentManager.beginTransaction().apply {
+            add(R.id.fragmentContainer, modelosFragment, "7").hide(modelosFragment)
             add(R.id.fragmentContainer, legalesFragment, "6").hide(legalesFragment)
             add(R.id.fragmentContainer, efectividadFragment, "5").hide(efectividadFragment)
             add(R.id.fragmentContainer, aciertosFragment, "4").hide(aciertosFragment)
@@ -63,6 +67,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        btnModelos.setOnClickListener {
+            openModelosView()
+        }
+
         btnInfo.setOnClickListener {
             switchFragment(legalesFragment)
         }
@@ -86,8 +94,13 @@ class MainActivity : AppCompatActivity() {
                 is PrediccionesFragment -> (activeFragment as PrediccionesFragment).refreshData()
                 is AciertosFragment -> (activeFragment as AciertosFragment).refreshData()
                 is EfectividadFragment -> (activeFragment as EfectividadFragment).refreshData()
+                is ModelosFragment -> (activeFragment as ModelosFragment).refreshData()
             }
         }
+    }
+
+    fun openModelosView() {
+        switchFragment(modelosFragment)
     }
 
     private fun switchFragment(target: Fragment) {
