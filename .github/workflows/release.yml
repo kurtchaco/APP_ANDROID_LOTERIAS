@@ -30,13 +30,13 @@ jobs:
           echo "VERSION_NAME=1.0.${COMMIT_COUNT}" >> $GITHUB_ENV
           echo "Compilando con versionCode=${COMMIT_COUNT} y versionName=1.0.${COMMIT_COUNT}"
 
-      - name: Build APK (Debug / Auto-Signed)
-        run: cd test_android && ./gradlew assembleDebug --no-daemon
+      - name: Build APK (Signed Release)
+        run: cd test_android && ./gradlew assembleRelease --no-daemon
 
       - name: Prepare APK
         run: |
           mkdir -p release_output
-          cp test_android/app/build/outputs/apk/debug/app-debug.apk release_output/loterias.apk
+          cp test_android/app/build/outputs/apk/release/app-release.apk release_output/loterias.apk
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2

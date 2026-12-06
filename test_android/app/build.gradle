@@ -35,6 +35,8 @@ def getGitVersionName(int code) {
 def appVersionCode = getGitVersionCode()
 def appVersionName = getGitVersionName(appVersionCode)
 
+def sharedKeystoreFile = rootProject.file('../fdroid_config/keystore.p12')
+
 android {
     namespace 'com.loterias.app'
     compileSdk 33
@@ -45,9 +47,28 @@ android {
         versionCode appVersionCode
         versionName appVersionName
     }
+    signingConfigs {
+        fdroidShared {
+            if (sharedKeystoreFile.exists()) {
+                storeFile sharedKeystoreFile
+                storePassword System.getenv("APP_KEYSTORE_PASS") ?: "kurt_loterias_fdroid_2026"
+                storeType "PKCS12"
+                keyAlias System.getenv("APP_KEY_ALIAS") ?: "repo"
+                keyPassword System.getenv("APP_KEY_PASS") ?: "kurt_loterias_fdroid_2026"
+            }
+        }
+    }
     buildTypes {
+        debug {
+            if (sharedKeystoreFile.exists()) {
+                signingConfig signingConfigs.fdroidShared
+            }
+        }
         release {
             minifyEnabled false
+            if (sharedKeystoreFile.exists()) {
+                signingConfig signingConfigs.fdroidShared
+            }
         }
     }
     compileOptions {
