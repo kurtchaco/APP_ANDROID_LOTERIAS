@@ -1,0 +1,34 @@
+{
+  "METADATA_VERSION": 20002,
+  "allow_disabled_algorithms": false,
+  "loterias.apk": {
+    "hash": "437804c03e5e9def409b82d2ac5d18f6b33d8adaff244998e8c44c8981455922",
+    "hashType": "sha256",
+    "uses-permission": [
+      [
+        "android.permission.INTERNET",
+        null
+      ],
+      [
+        "com.loterias.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+        null
+      ]
+    ],
+    "uses-permission-sdk-23": [],
+    "features": [],
+    "icons_src": {},
+    "icons": {},
+    "antiFeatures": {},
+    "packageName": "com.loterias.app",
+    "versionCode": 12,
+    "name": "Loter\u00edas y Quinielas",
+    "versionName": "1.0.12",
+    "minSdkVersion": 24,
+    "targetSdkVersion": 33,
+    "sig": "cfbfe30e8dd556542591e365923fae46",
+    "signer": "de3a95a81ca89922afe619ca272ae19006057e6f1995cb1804da617d2c19737a",
+    "size": 5541189,
+    "apkName": "loterias.apk",
+    "added": 1796657426.835255
+  }
+}
