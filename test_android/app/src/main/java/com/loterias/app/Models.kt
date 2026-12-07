@@ -26,6 +26,36 @@ data class PrediccionTurno(
     val numeros: List<PrediccionNumero>
 )
 
+data class ModeloGanadorInfo(
+    val modelo: String,
+    val alternativa: Int,
+    val perfil: String,
+    val etiqueta: String,
+    val fechaReferencia: String = "",
+    val semanaDesde: String = "",
+    val semanaHasta: String = "",
+    val roiGlobal: Double = 0.0,
+    val roiGlobalFmt: String = "0,0% ROI",
+    val balGlobal: Long = 0L,
+    val balGlobalFmt: String = "$0",
+    val hits2c: Int = 0,
+    val hits3c: Int = 0,
+    val hits4c: Int = 0,
+    val esPrincipal: Boolean = false
+)
+
+data class EfectividadHitReciente(
+    val fecha: String,
+    val loteria: String,
+    val turnoOrig: String,
+    val turnoReal: String,
+    val salido: String,
+    val pred: String,
+    val cifras: Int,
+    val premioFmt: String,
+    val multiplicador: Int = 1
+)
+
 data class LoteriaBreakdown(
     val loteria: String,
     val sorteos: String,
@@ -34,7 +64,20 @@ data class LoteriaBreakdown(
     val premios: String,
     val balance: String,
     val roi: String,
-    val isGreen: Boolean = false
+    val isGreen: Boolean = false,
+    val balanceNum: Long = 0L
+)
+
+data class SemanaEfectividad(
+    val label: String,
+    val draws: Int,
+    val spentFmt: String,
+    val wonFmt: String,
+    val balanceFmt: String,
+    val roiFmt: String,
+    val hits: Int,
+    val isGreen: Boolean,
+    val loterias: List<LoteriaBreakdown>
 )
 
 data class LogroDestacado(
@@ -44,30 +87,46 @@ data class LogroDestacado(
     val detalle: String,
     val premio: String,
     val balance: String,
-    val roi: String
+    val roi: String,
+    val balanceNum: Long = 0L
 )
 
 data class ModalidadEfectividad(
     val id: String,
+    val clave: String,
     val nombre: String,
     val badge: String,
+    val multiplicador: String,
     val semanaRoi: String,
     val semanaBalance: String,
     val semanaAciertos: String,
     val semanaInversion: String,
+    val semanaPremios: String,
+    val semanaDraws: Int,
     val loterias: List<LoteriaBreakdown>,
+    val semanas: List<SemanaEfectividad>,
+    val globalDraws: Int,
+    val globalInversion: String,
+    val globalPremios: String,
+    val globalAciertos: Int,
     val globalBalance: String,
     val globalRoi: String,
+    val globalIsGreen: Boolean,
+    val recentHits: List<EfectividadHitReciente>,
     val isGreen: Boolean = false
 )
 
 data class EfectividadCompleta(
+    val modeloGanador: ModeloGanadorInfo?,
     val semanaLabel: String,
+    val periodoResumen: String,
     val hayVerdes: Boolean,
     val heroTitulo: String,
     val heroDescripcion: String,
     val logros: List<LogroDestacado>,
-    val modalidades: List<ModalidadEfectividad>
+    val modalidades: List<ModalidadEfectividad>,
+    val desdeApiGanador: Boolean = true,
+    val avisoFallback: String? = null
 )
 
 data class AciertoItem(
@@ -220,6 +279,7 @@ data class ModelosVigentesResponse(
     val fechaObjetivo: String = "",
     val modeloSeleccionado: String = "",
     val alternativaSeleccionada: String = "todas",
+    val modeloGanadorSemanal: ModeloGanadorInfo? = null,
     val fechasDisponibles: List<String> = emptyList(),
     val modelosDisponibles: List<ModeloOption> = emptyList(),
     val cabezasDia: List<ModeloCabezaDia> = emptyList(),

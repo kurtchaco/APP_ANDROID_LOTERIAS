@@ -127,74 +127,346 @@ object LoteriasRepository {
         return result
     }
 
-    fun fetchEfectividadCompleta(): EfectividadCompleta {
+    fun fetchEfectividadCompleta(days: Int = 30): EfectividadCompleta {
+        val apiUrl = "$BASE_URL/api/efectividad-ganador/?days=$days"
+        try {
+            val response = Jsoup.connect(apiUrl)
+                .userAgent(USER_AGENT)
+                .ignoreContentType(true)
+                .ignoreHttpErrors(true)
+                .timeout(20000)
+                .execute()
+
+            val body = response.body()
+            if (response.statusCode() == 200 && body.trimStart().startsWith("{")) {
+                val root = org.json.JSONObject(body)
+                if (root.optBoolean("ok", false)) {
+                    return parseEfectividadJson(root)
+                }
+            }
+        } catch (_: Exception) {
+            // Fall through to HTML fallback if backend endpoint isn't deployed yet
+        }
+
+        return fetchEfectividadHtmlFallback()
+    }
+
+    private fun parseEfectividadJson(root: org.json.JSONObject): EfectividadCompleta {
+        val gObj = root.optJSONObject("modelo_ganador")
+        val modeloGanador = if (gObj != null) {
+            ModeloGanadorInfo(
+                modelo = gObj.optString("modelo", "principal"),
+                alternativa = gObj.optInt("alternativa", 0),
+                perfil = gObj.optString("perfil", ""),
+                etiqueta = gObj.optString("etiqueta", "Modelo Ganador"),
+                fechaReferencia = gObj.optString("fecha_referencia", ""),
+                semanaDesde = gObj.optString("semana_desde", ""),
+                semanaHasta = gObj.optString("semana_hasta", ""),
+                roiGlobal = gObj.optDouble("roi_global", 0.0),
+                roiGlobalFmt = gObj.optString("roi_global_fmt", "0,0% ROI"),
+                balGlobal = gObj.optLong("bal_global", 0L),
+                balGlobalFmt = gObj.optString("bal_global_fmt", "$0"),
+                hits2c = gObj.optInt("hits_2c", 0),
+                hits3c = gObj.optInt("hits_3c", 0),
+                hits4c = gObj.optInt("hits_4c", 0),
+                esPrincipal = gObj.optBoolean("es_principal", false)
+            )
+        } else null
+
+        val resObj = root.optJSONObject("resumen_evaluado")
+        val semanaLabel = resObj?.optString("semana_label", "")?.ifBlank { "Sin sorteos evaluados" }
+            ?: "Sin sorteos evaluados"
+        val totalSorteos = resObj?.optInt("total_sorteos_periodo", 0) ?: 0
+        val diasConDatos = resObj?.optInt("dias_con_datos", 0) ?: 0
+        val desde = resObj?.optString("desde", "") ?: ""
+        val hasta = resObj?.optString("hasta", "") ?: ""
+        val periodoResumen = if (totalSorteos > 0) {
+            val rango = if (desde.isNotBlank() && hasta.isNotBlank()) " ($desde al $hasta)" else ""
+            "$totalSorteos sorteos reales en $diasConDatos día(s)$rango"
+        } else {
+            "Sin sorteos evaluados en el período"
+        }
+
+        val modalidadesList = mutableListOf<ModalidadEfectividad>()
+        val modArr = root.optJSONArray("modalidades")
+        if (modArr != null) {
+            for (i in 0 until modArr.length()) {
+                val mObj = modArr.getJSONObject(i)
+                val gMod = mObj.optJSONObject("global")
+                val semanasList = mutableListOf<SemanaEfectividad>()
+                val semArr = mObj.optJSONArray("semanas")
+                if (semArr != null) {
+                    for (j in 0 until semArr.length()) {
+                        val sObj = semArr.getJSONObject(j)
+                        val lots = mutableListOf<LoteriaBreakdown>()
+                        val lArr = sObj.optJSONArray("loterias")
+                        if (lArr != null) {
+                            for (k in 0 until lArr.length()) {
+                                val lObj = lArr.getJSONObject(k)
+                                lots.add(
+                                    LoteriaBreakdown(
+                                        loteria = lObj.optString("loteria", ""),
+                                        sorteos = lObj.optInt("sorteos", 0).toString(),
+                                        inversion = lObj.optString("inversion", "$0"),
+                                        aciertos = lObj.optInt("aciertos", 0).toString(),
+                                        premios = lObj.optString("premios", "$0"),
+                                        balance = lObj.optString("balance", "$0"),
+                                        roi = lObj.optString("roi", "0,0%"),
+                                        isGreen = lObj.optBoolean("is_green", false),
+                                        balanceNum = lObj.optLong("balance_num", 0L)
+                                    )
+                                )
+                            }
+                        }
+                        semanasList.add(
+                            SemanaEfectividad(
+                                label = sObj.optString("label", ""),
+                                draws = sObj.optInt("draws", 0),
+                                spentFmt = sObj.optString("spent_fmt", "$0"),
+                                wonFmt = sObj.optString("won_fmt", "$0"),
+                                balanceFmt = sObj.optString("balance_fmt", "$0"),
+                                roiFmt = sObj.optString("roi_fmt", "0,0% ROI"),
+                                hits = sObj.optInt("hits", 0),
+                                isGreen = sObj.optBoolean("is_green", false),
+                                loterias = lots
+                            )
+                        )
+                    }
+                }
+
+                val hitsList = mutableListOf<EfectividadHitReciente>()
+                val hArr = mObj.optJSONArray("recent_hits")
+                if (hArr != null) {
+                    for (j in 0 until hArr.length()) {
+                        val hObj = hArr.getJSONObject(j)
+                        hitsList.add(
+                            EfectividadHitReciente(
+                                fecha = hObj.optString("fecha", ""),
+                                loteria = hObj.optString("loteria", ""),
+                                turnoOrig = hObj.optString("turno_orig", ""),
+                                turnoReal = hObj.optString("turno_real", ""),
+                                salido = hObj.optString("salido", ""),
+                                pred = hObj.optString("pred", ""),
+                                cifras = hObj.optInt("cifras", 2),
+                                premioFmt = hObj.optString("premio_fmt", "$0"),
+                                multiplicador = hObj.optInt("multiplicador", 1)
+                            )
+                        )
+                    }
+                }
+
+                val primeraSemana = semanasList.firstOrNull()
+                val clave = mObj.optString("clave", "")
+                val nombre = mObj.optString("nombre", "")
+                val badge = when (clave) {
+                    "4c" -> "🏆 $nombre"
+                    "3c" -> "🎯 $nombre"
+                    "2c_inc" -> "📈 $nombre"
+                    else -> "📊 $nombre"
+                }
+
+                val semGreen = primeraSemana?.isGreen == true ||
+                    (primeraSemana?.loterias?.any { it.isGreen } == true)
+
+                modalidadesList.add(
+                    ModalidadEfectividad(
+                        id = mObj.optString("id", ""),
+                        clave = clave,
+                        nombre = nombre,
+                        badge = badge,
+                        multiplicador = mObj.optString("multiplicador", ""),
+                        semanaRoi = primeraSemana?.roiFmt ?: "0,0% ROI",
+                        semanaBalance = primeraSemana?.balanceFmt ?: "$0",
+                        semanaAciertos = (primeraSemana?.hits ?: 0).toString(),
+                        semanaInversion = primeraSemana?.spentFmt ?: "$0",
+                        semanaPremios = primeraSemana?.wonFmt ?: "$0",
+                        semanaDraws = primeraSemana?.draws ?: 0,
+                        loterias = primeraSemana?.loterias ?: emptyList(),
+                        semanas = semanasList,
+                        globalDraws = gMod?.optInt("draws", 0) ?: 0,
+                        globalInversion = gMod?.optString("spent_fmt", "$0") ?: "$0",
+                        globalPremios = gMod?.optString("won_fmt", "$0") ?: "$0",
+                        globalAciertos = gMod?.optInt("hits", 0) ?: 0,
+                        globalBalance = gMod?.optString("balance_fmt", "$0") ?: "$0",
+                        globalRoi = gMod?.optString("roi_fmt", "0,0% ROI") ?: "0,0% ROI",
+                        globalIsGreen = gMod?.optBoolean("is_green", false) ?: false,
+                        recentHits = hitsList,
+                        isGreen = semGreen
+                    )
+                )
+            }
+        }
+
+        // Construir logros REALES de la semana en curso (solo loterías con balance > 0)
+        val logros = mutableListOf<LogroDestacado>()
+        for (mod in modalidadesList) {
+            for (lot in mod.loterias) {
+                if (lot.isGreen) {
+                    logros.add(
+                        LogroDestacado(
+                            titulo = "${lot.loteria} — ${mod.nombre}",
+                            loteria = lot.loteria,
+                            modalidad = mod.nombre,
+                            detalle = "${lot.aciertos} acierto(s) en ${lot.sorteos} sorteos",
+                            premio = lot.premios,
+                            balance = lot.balance,
+                            roi = lot.roi,
+                            balanceNum = lot.balanceNum
+                        )
+                    )
+                }
+            }
+        }
+        logros.sortByDescending { it.balanceNum }
+
+        val hayVerdesSemana = logros.isNotEmpty() || modalidadesList.any { it.isGreen }
+        val hayVerdesGlobal = modalidadesList.any { it.globalIsGreen } ||
+            ((modeloGanador?.balGlobal ?: 0L) > 0L)
+        val hayVerdes = hayVerdesSemana || hayVerdesGlobal
+        val nombreModelo = modeloGanador?.etiqueta ?: "Modelo Ganador"
+
+        val heroTitulo: String
+        val heroDesc: String
+        if (logros.isNotEmpty()) {
+            heroTitulo = "✨ Resultados Reales en Verde — $nombreModelo"
+            val resumenTop = logros.take(2).joinToString(" · ") {
+                "${it.loteria} (${it.modalidad}): ${it.balance} (${it.roi})"
+            }
+            heroDesc = "En $semanaLabel el modelo registró saldo positivo real: $resumenTop."
+        } else if (hayVerdesGlobal) {
+            val greenGlobalMods = modalidadesList.filter { it.globalIsGreen }
+            heroTitulo = "📈 Acumulado en Verde — $nombreModelo"
+            heroDesc = if (greenGlobalMods.isNotEmpty()) {
+                val det = greenGlobalMods.joinToString(" · ") {
+                    "${it.nombre}: ${it.globalBalance} (${it.globalRoi}, ${it.globalAciertos} aciertos)"
+                }
+                "La semana en curso aún no cierra en positivo, pero el acumulado real del período se mantiene en verde: $det."
+            } else {
+                "Evaluación oficial semanal en verde (${modeloGanador?.balGlobalFmt}, ${modeloGanador?.roiGlobalFmt})."
+            }
+        } else {
+            val totalHits2c = modalidadesList.firstOrNull { it.clave == "2c_fijo" }?.globalAciertos ?: 0
+            heroTitulo = "📊 Desempeño Real Sin Saldo Positivo"
+            heroDesc = "$nombreModelo suma $totalHits2c acierto(s) de 2 cifras en $totalSorteos sorteos reales del período, sin saldo positivo neto aún. Publicamos las cifras reales con total transparencia."
+        }
+
+        return EfectividadCompleta(
+            modeloGanador = modeloGanador,
+            semanaLabel = semanaLabel,
+            periodoResumen = periodoResumen,
+            hayVerdes = hayVerdes,
+            heroTitulo = heroTitulo,
+            heroDescripcion = heroDesc,
+            logros = logros,
+            modalidades = modalidadesList,
+            desdeApiGanador = true
+        )
+    }
+
+    private fun fetchEfectividadHtmlFallback(): EfectividadCompleta {
+        // Intentar leer metadata del ganador desde /api/modelos-vigentes/ (ya desplegado)
+        var ganadorLive: ModeloGanadorInfo? = null
+        try {
+            val modResp = fetchModelosVigentes(ciudad = "Jujuy")
+            ganadorLive = modResp.modeloGanadorSemanal
+        } catch (_: Exception) {
+        }
+
         val url = "$BASE_URL/efectividad/"
         val doc = Jsoup.connect(url)
             .userAgent(USER_AGENT)
             .timeout(15000)
             .get()
 
-        val semanaLabel = doc.select("span.text-gradient").firstOrNull()?.text()?.trim()
-            ?: "Semana del 27/10 al 31/10"
+        val semanaLabel = doc.select("div.accordion span.text-gradient").firstOrNull()?.text()?.trim()
+            ?: "Semana actual"
 
-        fun parseModalidad(paneId: String, name: String, badge: String): ModalidadEfectividad {
+        fun parseModalidad(paneId: String, clave: String, name: String, badge: String, mult: String): ModalidadEfectividad {
             val pane = doc.select("#$paneId").firstOrNull()
             if (pane == null) {
-                return ModalidadEfectividad(paneId, name, badge, "0%", "$0", "0", "$0", emptyList(), "$0", "0%")
+                return ModalidadEfectividad(
+                    id = paneId, clave = clave, nombre = name, badge = badge, multiplicador = mult,
+                    semanaRoi = "0,0% ROI", semanaBalance = "$0", semanaAciertos = "0",
+                    semanaInversion = "$0", semanaPremios = "$0", semanaDraws = 0,
+                    loterias = emptyList(), semanas = emptyList(),
+                    globalDraws = 0, globalInversion = "$0", globalPremios = "$0",
+                    globalAciertos = 0, globalBalance = "$0", globalRoi = "0,0% ROI",
+                    globalIsGreen = false, recentHits = emptyList(), isGreen = false
+                )
             }
 
-            var roi = pane.select("span.badge:contains(ROI)").firstOrNull()?.text()?.trim() ?: "0%"
-            var balance = pane.select("span.text-secondary:contains(Balance) strong").firstOrNull()?.text()?.trim() ?: "$0"
-            var aciertos = pane.select("span.text-secondary:contains(Aciertos) strong").firstOrNull()?.text()?.trim() ?: "0"
-            var inversion = pane.select("span.text-secondary:contains(Inversión) strong").firstOrNull()?.text()?.trim() ?: "$0"
+            // Solo la PRIMERA semana del acordeón (evita mezclar 5 semanas juntas)
+            val firstWeek = pane.select("div.accordion-item").firstOrNull() ?: pane
+            val roi = firstWeek.select("span.badge:contains(ROI)").firstOrNull()?.text()?.trim() ?: "0,0% ROI"
+            val balance = firstWeek.select("span.text-secondary:contains(Balance) strong").firstOrNull()?.text()?.trim() ?: "$0"
+            val aciertos = firstWeek.select("span.text-secondary:contains(Aciertos) strong").firstOrNull()?.text()?.trim() ?: "0"
+            val inversion = firstWeek.select("span.text-secondary:contains(Inversión) strong").firstOrNull()?.text()?.trim() ?: "$0"
 
             val loterias = mutableListOf<LoteriaBreakdown>()
-            val rows = pane.select("div.table-responsive table tbody tr")
+            val rows = firstWeek.select("div.table-responsive table tbody tr")
+            var totalDraws = 0
             for (row in rows) {
                 val cols = row.select("td")
                 if (cols.size >= 7) {
                     val lot = cols[0].text().trim()
                     val sort = cols[1].text().trim()
+                    totalDraws += sort.toIntOrNull() ?: 0
                     val inv = cols[2].text().trim()
                     val ac = cols[3].text().trim()
                     val prem = cols[4].text().trim()
                     val bal = cols[5].text().trim()
                     val r = cols[6].text().trim()
-                    val isGreen = bal.contains("+") || r.contains("+") || (!bal.contains("-") && bal != "$0")
+                    val isGreen = bal.contains("+") || (r.contains("+") && !bal.contains("-"))
                     loterias.add(LoteriaBreakdown(lot, sort, inv, ac, prem, bal, r, isGreen))
                 }
             }
 
-            val isGreenModalidad = balance.contains("+") || roi.contains("+") || loterias.any { it.isGreen }
-
-            val gBal = pane.select("h4:contains(Balance Neto) + h3").text().trim().ifEmpty { "$0" }
-            val gRoi = pane.select("h4:contains(Rendimiento) + h3").text().trim().ifEmpty { "0%" }
+            val isGreenModalidad = balance.contains("+") || loterias.any { it.isGreen }
+            val semObj = SemanaEfectividad(
+                label = semanaLabel,
+                draws = totalDraws,
+                spentFmt = inversion,
+                wonFmt = "$0",
+                balanceFmt = balance,
+                roiFmt = roi,
+                hits = aciertos.toIntOrNull() ?: 0,
+                isGreen = balance.contains("+"),
+                loterias = loterias
+            )
 
             return ModalidadEfectividad(
                 id = paneId,
+                clave = clave,
                 nombre = name,
                 badge = badge,
+                multiplicador = mult,
                 semanaRoi = roi,
                 semanaBalance = balance,
                 semanaAciertos = aciertos,
                 semanaInversion = inversion,
+                semanaPremios = "$0",
+                semanaDraws = totalDraws,
                 loterias = loterias,
-                globalBalance = gBal,
-                globalRoi = gRoi,
+                semanas = listOf(semObj),
+                globalDraws = totalDraws,
+                globalInversion = inversion,
+                globalPremios = "$0",
+                globalAciertos = aciertos.toIntOrNull() ?: 0,
+                globalBalance = balance,
+                globalRoi = roi,
+                globalIsGreen = balance.contains("+"),
+                recentHits = emptyList(),
                 isGreen = isGreenModalidad
             )
         }
 
-        val mod4c = parseModalidad("four-content", "4 Cifras (1º Premio)", "🏆 4 Cifras (1º Premio)")
-        val mod3c = parseModalidad("three-content", "3 Cifras (1º Premio)", "🎯 3 Cifras (1º Premio)")
-        val mod2Inc = parseModalidad("two-incr-content", "2 Cifras Incremental", "📈 2 Cifras Incremental")
-        val mod2Fijo = parseModalidad("all-content", "2 Cifras (Fijo)", "📊 2 Cifras Fijo")
+        val mod4c = parseModalidad("four-content", "4c", "4 Cifras (1º Premio)", "🏆 4 Cifras (1º Premio)", "3.000x ($3.000.000 por acierto)")
+        val mod3c = parseModalidad("three-content", "3c", "3 Cifras (1º Premio)", "🎯 3 Cifras (1º Premio)", "500x ($500.000 por acierto)")
+        val mod2Inc = parseModalidad("two-incr-content", "2c_inc", "2 Cifras Incremental", "📈 2 Cifras Incremental", "Incremental Stop-Loss (70x)")
+        val mod2Fijo = parseModalidad("all-content", "2c_fijo", "2 Cifras (Fijo)", "📊 2 Cifras Fijo", "70x ($70.000 por acierto)")
 
         val modalidadesList = listOf(mod4c, mod3c, mod2Inc, mod2Fijo)
-
-        // Evaluar si hay algún verde en cualquiera de las modalidades y loterías
         val logros = mutableListOf<LogroDestacado>()
-
         for (mod in modalidadesList) {
             for (lot in mod.loterias) {
                 if (lot.isGreen) {
@@ -214,25 +486,29 @@ object LoteriasRepository {
         }
 
         val hayVerdes = logros.isNotEmpty() || modalidadesList.any { it.isGreen }
-
-        val heroTitulo: String
-        val heroDesc: String
-
-        if (hayVerdes) {
-            heroTitulo = "✨ ¡Semana Destacada! Logros de la IA"
-            heroDesc = "La IA registró aciertos sobresalientes esta semana. En Buenos Aires (Provincia) acertó al 1º Premio a 4 cifras con retorno de +$2.650.000 (+757,1% ROI). En Jujuy se registraron aciertos con +12,5% de ganancia en 2 cifras incremental."
+        val heroTitulo = if (hayVerdes) {
+            "✨ Semana con Resultados en Verde"
         } else {
-            heroTitulo = "⚠️ Desempeño Semanal: Resultados Adversos"
-            heroDesc = "Esta semana los números generados por la IA no alcanzaron saldo positivo en ninguna lotería. Publicamos las estadísticas con total transparencia."
+            "📊 Desempeño Semanal Sin Saldo Positivo"
+        }
+        val heroDesc = if (logros.isNotEmpty()) {
+            val top = logros.first()
+            "Mejor desempeño de la semana: ${top.loteria} (${top.modalidad}) con ${top.balance} (${top.roi})."
+        } else {
+            "Ninguna modalidad registró saldo positivo en $semanaLabel. Publicamos las estadísticas reales con total transparencia."
         }
 
         return EfectividadCompleta(
+            modeloGanador = ganadorLive,
             semanaLabel = semanaLabel,
+            periodoResumen = semanaLabel,
             hayVerdes = hayVerdes,
             heroTitulo = heroTitulo,
             heroDescripcion = heroDesc,
             logros = logros,
-            modalidades = modalidadesList
+            modalidades = modalidadesList,
+            desdeApiGanador = false,
+            avisoFallback = "El servidor aún no tiene desplegado /api/efectividad-ganador/: el desglose inferior proviene de /efectividad/ (modelo Principal)."
         )
     }
 
@@ -684,12 +960,27 @@ object LoteriasRepository {
             }
         }
 
+        val ganadorObj = root.optJSONObject("modelo_ganador_semanal")
+        val ganadorSemanal = if (ganadorObj != null) {
+            val roiG = ganadorObj.optDouble("roi_global", 0.0)
+            val sign = if (roiG > 0) "+" else ""
+            ModeloGanadorInfo(
+                modelo = ganadorObj.optString("modelo", ""),
+                alternativa = ganadorObj.optInt("alternativa", 0),
+                perfil = ganadorObj.optString("perfil", ""),
+                etiqueta = ganadorObj.optString("etiqueta", ""),
+                roiGlobal = roiG,
+                roiGlobalFmt = "${sign}${String.format(java.util.Locale("es", "AR"), "%.2f", roiG)}% ROI"
+            )
+        } else null
+
         return ModelosVigentesResponse(
             ok = true,
             ciudad = root.optString("ciudad", ciudad),
             fechaObjetivo = root.optString("fecha_objetivo", ""),
             modeloSeleccionado = root.optString("modelo_seleccionado", ""),
             alternativaSeleccionada = root.optString("alternativa_seleccionada", "todas"),
+            modeloGanadorSemanal = ganadorSemanal,
             fechasDisponibles = fechasDisp,
             modelosDisponibles = modelosDisp,
             cabezasDia = cabezasDia,

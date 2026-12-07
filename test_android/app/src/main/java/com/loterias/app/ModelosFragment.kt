@@ -40,6 +40,7 @@ class ModelosFragment : Fragment() {
     private lateinit var spModelo: Spinner
     private lateinit var spAlternativa: Spinner
     private lateinit var spFecha: Spinner
+    private lateinit var tvGanadorBanner: TextView
     private lateinit var tvCabezasDia: TextView
     private lateinit var progressBar: ProgressBar
     private lateinit var swipeRefresh: SwipeRefreshLayout
@@ -60,6 +61,7 @@ class ModelosFragment : Fragment() {
         spModelo = view.findViewById(R.id.spModelo)
         spAlternativa = view.findViewById(R.id.spAlternativa)
         spFecha = view.findViewById(R.id.spFecha)
+        tvGanadorBanner = view.findViewById(R.id.tvGanadorModelosBanner)
         tvCabezasDia = view.findViewById(R.id.tvCabezasDia)
         progressBar = view.findViewById(R.id.progressBarModelos)
         swipeRefresh = view.findViewById(R.id.swipeRefreshModelos)
@@ -277,6 +279,14 @@ class ModelosFragment : Fragment() {
                         spFecha.setSelection(fIdx, false)
                     }
                     suppressSpinnerEvents = false
+
+                    val ganador = resp.modeloGanadorSemanal
+                    if (ganador != null && ganador.etiqueta.isNotBlank()) {
+                        tvGanadorBanner.text = "🏆 Ganador semanal vigente: ${ganador.etiqueta} (${ganador.roiGlobalFmt})"
+                        tvGanadorBanner.visibility = View.VISIBLE
+                    } else {
+                        tvGanadorBanner.visibility = View.GONE
+                    }
 
                     renderCabezas(resp.cabezasDia)
                     adapter.updateBloques(resp.bloques)

@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:paddingHorizontal="16dp"
-        android:paddingTop="16dp"
+        android:paddingTop="14dp"
         android:paddingBottom="30dp"
         android:clipToPadding="false">
 
@@ -23,37 +23,236 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Efectividad y Logros IA"
+                android:text="Efectividad Real del Ganador"
                 android:textColor="@color/text_primary"
-                android:textSize="22sp"
+                android:textSize="21sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvSemanaLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Semana del 27/10 al 31/10"
+                android:text="Cargando estadísticas reales..."
                 android:textColor="@color/text_muted"
                 android:textSize="13sp"
-                android:layout_marginBottom="16dp" />
+                android:layout_marginTop="2dp"
+                android:layout_marginBottom="10dp" />
 
-            <!-- Diagnostic Hero Banner (Green/Gold if any green, Red only if none) -->
+            <ProgressBar
+                android:id="@+id/progressBarEfectividad"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="4dp"
+                android:indeterminate="true"
+                android:indeterminateTint="@color/accent_gold"
+                android:layout_marginBottom="10dp"
+                android:visibility="visible" />
+
+            <!-- Error State -->
+            <TextView
+                android:id="@+id/tvErrorEfectividad"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_badge_danger"
+                android:padding="12dp"
+                android:textColor="@color/accent_red"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <!-- Active Winning Model Card -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardModeloGanador"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="14dp"
+                android:visibility="gone"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="3dp"
+                app:cardBackgroundColor="@color/accent_gold_subtle"
+                app:strokeColor="@color/accent_gold"
+                app:strokeWidth="1.2dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="🏆 MODELO GANADOR VIGENTE"
+                            android:textColor="@color/accent_gold"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
+                            android:letterSpacing="0.06" />
+
+                        <TextView
+                            android:id="@+id/tvGanadorRoiBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_badge_success"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="3dp"
+                            android:textColor="@color/accent_green"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvGanadorNombre"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:textColor="@color/white"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvGanadorVentana"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+
+                    <!-- Official weekly evaluation KPIs -->
+                    <LinearLayout
+                        android:id="@+id/layoutGanadorKpis"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:background="@color/bg_card"
+                            android:padding="8dp"
+                            android:layout_marginEnd="5dp"
+                            android:orientation="vertical"
+                            android:gravity="center">
+
+                            <TextView
+                                android:id="@+id/tvGanadorHits2c"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textColor="@color/accent_green"
+                                android:textSize="17sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Hits 2 Cifras"
+                                android:textColor="@color/text_muted"
+                                android:textSize="10.5sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:background="@color/bg_card"
+                            android:padding="8dp"
+                            android:layout_marginHorizontal="3dp"
+                            android:orientation="vertical"
+                            android:gravity="center">
+
+                            <TextView
+                                android:id="@+id/tvGanadorHits3c"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textColor="@color/accent_cyan"
+                                android:textSize="17sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Hits 3 Cifras"
+                                android:textColor="@color/text_muted"
+                                android:textSize="10.5sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:background="@color/bg_card"
+                            android:padding="8dp"
+                            android:layout_marginStart="5dp"
+                            android:orientation="vertical"
+                            android:gravity="center">
+
+                            <TextView
+                                android:id="@+id/tvGanadorHits4c"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textColor="@color/accent_gold"
+                                android:textSize="17sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Plenos 4 Cifras"
+                                android:textColor="@color/text_muted"
+                                android:textSize="10.5sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/btnIrAModelosGanador"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="Ver pronósticos y cruces del ganador →"
+                        android:textColor="@color/accent_gold"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Fallback Warning (only if server hasn't deployed /api/efectividad-ganador/) -->
+            <TextView
+                android:id="@+id/tvAvisoFallback"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:background="@color/bg_card_secondary"
+                android:padding="10dp"
+                android:textColor="@color/accent_gold"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <!-- Diagnostic Hero Banner (Dynamic from real stats) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardDiagnosticBanner"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
+                android:visibility="gone"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/accent_green_subtle"
-                app:strokeColor="@color/accent_green"
+                app:cardBackgroundColor="@color/bg_card"
+                app:strokeColor="@color/border_subtle"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="14dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -65,8 +264,7 @@
                             android:id="@+id/tvDiagnosticIcon"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="🏆"
-                            android:textSize="26sp"
+                            android:textSize="22sp"
                             android:layout_marginEnd="10dp" />
 
                         <TextView
@@ -74,9 +272,8 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="¡Semana Destacada! Logros de la IA"
-                            android:textColor="@color/accent_green"
-                            android:textSize="16sp"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -84,8 +281,7 @@
                         android:id="@+id/tvDiagnosticDesc"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="La IA registró aciertos sobresalientes esta semana, incluyendo el 1º Premio a 4 cifras en Provincia (+757,1% ROI) y ganancias en Jujuy."
+                        android:layout_marginTop="6dp"
                         android:textColor="@color/text_primary"
                         android:textSize="13sp"
                         android:lineSpacingExtra="3dp" />
@@ -97,24 +293,26 @@
                 android:id="@+id/lblLogrosDestacados"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="🌟 Logros Mayores de la Semana"
+                android:text="🌟 Logros Reales de la Semana"
                 android:textColor="@color/accent_gold"
                 android:textSize="15sp"
                 android:textStyle="bold"
-                android:layout_marginBottom="10dp" />
+                android:layout_marginBottom="10dp"
+                android:visibility="gone" />
 
             <LinearLayout
                 android:id="@+id/layoutLogrosSemana"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:layout_marginBottom="12dp" />
+                android:layout_marginBottom="12dp"
+                android:visibility="gone" />
 
             <!-- Modality Selector Chips -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Detalle por Modalidad de Juego:"
+                android:text="Detalle Real por Modalidad:"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp"
                 android:textStyle="bold"
@@ -124,7 +322,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:scrollbars="none"
-                android:layout_marginBottom="14dp">
+                android:layout_marginBottom="10dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -145,19 +343,6 @@
                         android:textStyle="bold" />
 
                     <TextView
-                        android:id="@+id/chipMod2Inc"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="8dp"
-                        android:paddingHorizontal="14dp"
-                        android:paddingVertical="8dp"
-                        android:background="@drawable/bg_pill_unselected"
-                        android:text="2 Cifras Incremental 📈"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <TextView
                         android:id="@+id/chipMod3c"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -166,6 +351,19 @@
                         android:paddingVertical="8dp"
                         android:background="@drawable/bg_pill_unselected"
                         android:text="3 Cifras (1º Premio) 🎯"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/chipMod2Inc"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="8dp"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="8dp"
+                        android:background="@drawable/bg_pill_unselected"
+                        android:text="2 Cifras Incremental 📈"
                         android:textColor="@color/text_secondary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -184,11 +382,29 @@
                 </LinearLayout>
             </HorizontalScrollView>
 
+            <!-- Week / Accumulated Selector Chips -->
+            <HorizontalScrollView
+                android:id="@+id/hsvWeekChips"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="none"
+                android:layout_marginBottom="14dp"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/llWeekChips"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
             <!-- Card: Selected Modality KPIs & Breakdown -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardModalidadDetalle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
+                android:visibility="gone"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="2dp"
                 app:cardBackgroundColor="@color/bg_card"
@@ -210,22 +426,33 @@
                         android:background="@color/bg_card_secondary"
                         android:gravity="center_vertical">
 
-                        <TextView
-                            android:id="@+id/tvModalidadTitulo"
+                        <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="4 Cifras (1º Premio)"
-                            android:textColor="@color/white"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvModalidadTitulo"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textColor="@color/white"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvModPeriodoLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textColor="@color/text_muted"
+                                android:textSize="11.5sp"
+                                android:layout_marginTop="2dp" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/tvModalidadRoiBadge"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="+185,7% ROI"
-                            android:textColor="@color/accent_green"
                             android:textSize="12sp"
                             android:textStyle="bold"
                             android:paddingHorizontal="10dp"
@@ -252,9 +479,10 @@
                             android:orientation="vertical">
 
                             <TextView
+                                android:id="@+id/lblModBalance"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Balance Semanal"
+                                android:text="Balance Real"
                                 android:textColor="@color/text_muted"
                                 android:textSize="12sp" />
 
@@ -262,9 +490,8 @@
                                 android:id="@+id/tvModBalance"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="+$1.950.000"
-                                android:textColor="@color/accent_green"
-                                android:textSize="20sp"
+                                android:textColor="@color/text_primary"
+                                android:textSize="19sp"
                                 android:textStyle="bold"
                                 android:layout_marginTop="2dp" />
 
@@ -280,9 +507,8 @@
                                 android:id="@+id/tvModInversion"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="$1.050.000"
                                 android:textColor="@color/text_primary"
-                                android:textSize="16sp"
+                                android:textSize="15sp"
                                 android:textStyle="bold"
                                 android:layout_marginTop="2dp" />
                         </LinearLayout>
@@ -304,16 +530,15 @@
                                 android:id="@+id/tvModAciertos"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="1 acierto"
                                 android:textColor="@color/primary_blue_light"
-                                android:textSize="20sp"
+                                android:textSize="19sp"
                                 android:textStyle="bold"
                                 android:layout_marginTop="2dp" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Multiplicador Premio"
+                                android:text="Premios / Pago"
                                 android:textColor="@color/text_muted"
                                 android:textSize="12sp"
                                 android:layout_marginTop="12dp" />
@@ -322,13 +547,22 @@
                                 android:id="@+id/tvModMultiplicador"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="3.000x ($3.000.000)"
                                 android:textColor="@color/accent_gold"
-                                android:textSize="15sp"
+                                android:textSize="13.5sp"
                                 android:textStyle="bold"
                                 android:layout_marginTop="2dp" />
                         </LinearLayout>
                     </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvModGlobalResumen"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@color/bg_card_secondary"
+                        android:paddingHorizontal="16dp"
+                        android:paddingVertical="8dp"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
 
                     <View
                         android:layout_width="match_parent"
@@ -337,9 +571,10 @@
 
                     <!-- Desglose por Lotería -->
                     <TextView
+                        android:id="@+id/lblDesgloseLoterias"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Desglose por Lotería de la Semana"
+                        android:text="Desglose por Lotería"
                         android:textColor="@color/text_secondary"
                         android:textSize="13sp"
                         android:textStyle="bold"
@@ -354,6 +589,43 @@
                         android:orientation="vertical"
                         android:paddingHorizontal="16dp"
                         android:paddingBottom="16dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Card: Recent Real Hits of Selected Modality -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardUltimosAciertos"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:visibility="gone"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="2dp"
+                app:cardBackgroundColor="@color/bg_card"
+                app:strokeColor="@color/border_subtle"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:id="@+id/lblUltimosAciertos"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="🎯 Últimos Aciertos Reales del Modelo"
+                        android:textColor="@color/accent_green"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:layout_marginBottom="8dp" />
+
+                    <LinearLayout
+                        android:id="@+id/layoutUltimosAciertos"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
