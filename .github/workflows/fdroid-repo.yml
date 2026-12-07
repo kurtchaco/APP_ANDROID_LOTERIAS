@@ -4,12 +4,14 @@ on:
   push:
     branches:
       - main
-    tags:
-      - 'v*'
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: fdroid-repo-deploy
+  cancel-in-progress: false
 
 jobs:
   build-and-deploy-fdroid:
@@ -53,8 +55,11 @@ jobs:
           cp fdroid_config/icon.png fdroid_site/icon.png
           cp fdroid_config/icon.png fdroid_site/repo/icons/icon.png
           cp fdroid_config/com.loterias.app.yml fdroid_site/metadata/
-          cp fdroid_config/index.html fdroid_site/index.html
-          cp test_android/app/build/outputs/apk/release/app-release.apk fdroid_site/repo/loterias.apk
+          APK_FILENAME="com.loterias.app_${VERSION_CODE}.apk"
+          sed -e "s|__APK_FILENAME__|${APK_FILENAME}|g" \
+              -e "s|__VERSION_NAME__|${VERSION_NAME}|g" \
+              fdroid_config/index.html > fdroid_site/index.html
+          cp test_android/app/build/outputs/apk/release/app-release.apk "fdroid_site/repo/${APK_FILENAME}"
 
           cd fdroid_site
           fdroid update --create-metadata
